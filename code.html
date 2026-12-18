@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172554"><link rel="manifest" href="manifest.json">
+<title>کارنامه‌یار</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#172033;background:#f3f6fb}
+*{box-sizing:border-box}body{margin:0}header{background:#172554;color:white;padding:22px 16px;text-align:center}
+main{max-width:1000px;margin:22px auto;padding:0 14px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+button,.btn{border:0;border-radius:10px;padding:11px 15px;background:#1d4ed8;color:#fff;cursor:pointer;font:inherit}
+button.secondary{background:#e2e8f0;color:#172033}button.danger{background:#b91c1c}
+.panel,.card{background:white;border:1px solid #e1e7f0;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #0f172a0a}
+h2,h3{margin-top:0}label{display:block;font-size:14px;margin:10px 0 5px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:#fff}
+textarea{min-height:145px;line-height:1.8} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.muted{color:#64748b;font-size:13px;line-height:1.8}.hidden{display:none!important}.msg{padding:10px;border-radius:9px;background:#eff6ff;margin:10px 0}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}td,th{padding:9px;border-bottom:1px solid #e2e8f0;text-align:center}th{background:#f1f5f9}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.stat{background:#eff6ff;border-radius:10px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;margin-top:5px}.scroll{overflow:auto}
+small{color:#64748b}
+</style></head>
+<body>
+<header><h1>کارنامه‌یار</h1><div>سامانهٔ مشاهده و مدیریت نتایج آزمون‌ها</div></header>
+<main>
+<div class="tabs"><button id="studentTab">پنل دانش‌آموز</button><button id="adminTab" class="secondary">پنل مدیر</button></div>
+<section id="studentPanel" class="panel">
+<h2>مشاهدهٔ کارنامه</h2><label>شناسهٔ دانش‌آموز</label><input id="studentId" placeholder="شناسه را وارد کنید">
+<div class="actions"><button id="showResult">نمایش کارنامه</button><button id="refreshPublished" class="secondary">دریافت آخرین نتایج</button></div>
+<div id="studentOutput"></div><p class="muted" id="publishStatus"></p>
+</section>
+<section id="adminPanel" class="panel hidden">
+<div id="loginBox"><h2>ورود مدیر</h2><div class="grid"><div><label>نام کاربری</label><input id="username" autocomplete="username"></div><div><label>رمز عبور</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="actions"><button id="login">ورود</button></div><p class="muted">ورود این نسخه فقط یک قفل سادهٔ نمایشی است و امنیت واقعی برای اطلاعات محرمانه ایجاد نمی‌کند.</p></div>
+<div id="adminTools" class="hidden">
+<h2>مدیریت آزمون‌ها</h2>
+<div class="msg">تغییرات ابتدا در همین مرورگر ذخیره می‌شوند. برای نمایش روی گوشی‌های دیگر، فایل خروجی <b>results.json</b> را در GitHub جایگزین نسخهٔ قبلی کنید.</div>
+<div class="grid">
+<div><label>نام آزمون</label><input id="examName" placeholder="مثلاً آزمون دی‌ماه"></div>
+<div><label>تعداد سؤال‌های ریاضی</label><input id="mathTotal" type="number" min="1" value="20"></div>
+<div><label>تعداد سؤال‌های علوم</label><input id="scienceTotal" type="number" min="1" value="20"></div>
+</div>
+<label>اطلاعات دانش‌آموزان (هر دانش‌آموز در یک خط)</label>
+<textarea id="records" placeholder="نام,شناسه,ریاضی_درست,ریاضی_غلط,ریاضی_نزده,علوم_درست,علوم_غلط,علوم_نزده
+علی,A102,15,3,2,17,1,2"></textarea>
+<p class="muted">ترتیب ستون‌ها: نام، شناسه، درست ریاضی، غلط ریاضی، نزده ریاضی، درست علوم، غلط علوم، نزده علوم. فایل CSV با همین ستون‌ها نیز قابل ورود است.</p>
+<div class="actions"><button id="saveExam">ذخیرهٔ آزمون جدید</button><button id="updateExam" class="secondary hidden">ثبت ویرایش آزمون</button><button id="cancelEdit" class="secondary hidden">لغو ویرایش</button></div>
+<hr>
+<h3>ورود فایل اطلاعات</h3>
+<label>انتخاب فایل Excel، CSV یا JSON</label><input id="fileInput" type="file" accept=".xlsx,.xls,.csv,.json,application/json,text/csv">
+<p class="muted">برای Excel، اتصال اینترنت هنگام بارگذاری کتابخانهٔ پردازش فایل لازم است. CSV و JSON بدون آن هم کار می‌کنند.</p>
+<div class="actions"><button id="downloadTemplate" class="secondary">دانلود قالب CSV</button><button id="exportJson">خروجی پشتیبان JSON</button><button id="importJson" class="secondary">ورود فایل پشتیبان JSON</button><input id="jsonInput" type="file" accept=".json" class="hidden"></div>
+<h3>آزمون‌های ثبت‌شده</h3><div id="adminStats"></div><div id="examList"></div>
+<div class="actions"><button id="logout" class="secondary">خروج از پنل مدیر</button></div>
+</div></section>
+</main>
+<script>
+const ADMIN_USER="modir", ADMIN_PASS="2468";
+const LOCAL_KEY="karnamehyar_admin_draft_v2";
+let adminData={exams:[]}, publishedData={exams:[]}, editingId=null;
+let publishedLoaded=false, publishPromise=null;
+const $=id=>document.getElementById(id);
+
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&","<":"<",">":">",'"':""","'":"'"}[c]));}
+function toEnDigits(s){return String(s??"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));}
+function normalizeId(s){return toEnDigits(s).trim().toLowerCase();}
+
+function pct(c,w,total,penalty){
+ if(!total)return 0;
+ const val=penalty?((3*c-w)/(3*total)*100):(c/total*100);
+ return Math.max(0,val);
+}
+function scoreObj(c,w,b,total){return {correct:c,wrong:w,blank:b,total,withPenalty:pct(c,w,total,true),withoutPenalty:pct(c,w,total,false)};}
+function fmt(n){return Number(n||0).toFixed(1)+"٪";}
+
+function rankRows(rows,getVal,setRank){
+ const sorted=[...rows].sort((a,b)=>getVal(b)-getVal(a));
+ let last=null,r=0;
+ sorted.forEach((x,i)=>{
+  const v=getVal(x);
+  if(last===null||Math.abs(v-last)>1e-9)r=i+1;
+  setRank(x,r);
+  last=v;
+ });
+ return sorted;
+}
+
+function compute(exam){
+ const rawStudents=Array.isArray(exam.students)?exam.students:[];
+ const students=rawStudents.map(s=>{
+  const m=s.math||{}, sc=s.science||{};
+  const mc=+m.correct||0, mw=+m.wrong||0, mb=+m.blank||0;
+  const scc=+sc.correct||0, scw=+sc.wrong||0, scb=+sc.blank||0;
+  const mt=Number(exam.mathTotal)||Number(m.total)||(mc+mw+mb);
+  const st=Number(exam.scienceTotal)||Number(sc.total)||(scc+scw+scb);
+  return {
+   ...s,
+   math:scoreObj(mc,mw,mb,mt),
+   science:scoreObj(scc,scw,scb,st)
+  };
+ });
+ rankRows(students,s=>s.math.withPenalty,(s,r)=>{s.math.rank=r;});
+ rankRows(students,s=>s.science.withPenalty,(s,r)=>{s.science.rank=r;});
+ students.forEach(s=>{s.overall=(s.math.withPenalty+s.science.withPenalty)/2;});
+ rankRows(students,s=>s.overall,(s,r)=>{s.rank=r;});
+ const avg=k=>students.length?students.reduce((a,s)=>a+s[k].withPenalty,0)/students.length:0;
+ return {...exam,students,mathAverage:avg("math"),scienceAverage:avg("science")};
+}
+
+function normalizeExams(list){
+ return list.map((e,idx)=>({
+  ...e,
+  id:e&&e.id?String(e.id):("exam_"+Date.now()+"_"+idx),
+  students:Array.isArray(e&&e.students)?e.students:[]
+ }));
+}
+
+function loadLocal(){
+ try{
+  const x=JSON.parse(localStorage.getItem(LOCAL_KEY));
+  if(x&&Array.isArray(x.exams))adminData={exams:normalizeExams(x.exams)};
+ }catch(e){}
+}
+
+async function loadPublished(){
+ publishPromise=(async()=>{
+  try{
+   const r=await fetch("./results.json?v="+Date.now(),{cache:"no-store"});
+   if(!r.ok)throw Error("HTTP "+r.status);
+   const x=await r.json();
+   if(!x||!Array.isArray(x.exams))throw Error("ساختار فایل results.json معتبر نیست.");
+   publishedData={exams:normalizeExams(x.exams)};
+   publishedLoaded=true;
+   $("publishStatus").textContent="آخرین اطلاعات منتشرشده دریافت شد.";
+   return true;
+  }catch(e){
+   $("publishStatus").textContent="دریافت نسخهٔ آنلاین ممکن نشد؛ اتصال اینترنت یا انتشار فایل را بررسی کنید.";
+   return false;
+  }
+ })();
+ return publishPromise;
+}
+
+function persist(){localStorage.setItem(LOCAL_KEY,JSON.stringify(adminData));renderAdmin();}
+function switchTab(which){
+ $("studentPanel").classList.toggle("hidden",which!=="student");
+ $("adminPanel").classList.toggle("hidden",which!=="admin");
+ $("studentTab").classList.toggle("secondary",which!=="student");
+ $("adminTab").classList.toggle("secondary",which!=="admin");
+}
+$("studentTab").onclick=()=>switchTab("student");
+$("adminTab").onclick=()=>switchTab("admin");
+
+function doLogin(){
+ if($("username").value===ADMIN_USER&&$("password").value===ADMIN_PASS){
+  $("loginBox").classList.add("hidden");
+  $("adminTools").classList.remove("hidden");
+  renderAdmin();
+ }else alert("نام کاربری یا رمز عبور اشتباه است.");
+}
+$("login").onclick=doLogin;
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
+$("logout").onclick=()=>{
+ $("adminTools").classList.add("hidden");
+ $("loginBox").classList.remove("hidden");
+ $("password").value="";
+ clearForm();
+};
+
+function clearForm(){
+ editingId=null;
+ $("examName").value="";
+ $("records").value="";
+ $("saveExam").classList.remove("hidden");
+ $("updateExam").classList.add("hidden");
+ $("cancelEdit").classList.add("hidden");
+}
+
+function parseLines(text,mt,st){
+ const cleaned=String(text??"").replace(/^\uFEFF/,"");
+ const lines=cleaned.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+ if(lines.length<1)throw Error("فایل خالی است.");
+ let start=/نام|name/i.test(lines[0])?1:0, students=[];
+ for(let i=start;i<lines.length;i++){
+  let p=lines[i].split(/[,\t;]/).map(x=>x.trim().replace(/^"|"$/g,""));
+  if(p.every(x=>x===""))continue;
+  if(p.length<8)throw Error("ساختار خط "+(i+1)+" درست نیست؛ باید ۸ ستون داشته باشد.");
+  let [name,id,mc,mw,mb,sc,sw,sb]=p;
+  let rawNums=[mc,mw,mb,sc,sw,sb].map(v=>toEnDigits(v).trim());
+  if(rawNums.some(v=>v===""))throw Error("اطلاعات خط "+(i+1)+" معتبر نیست.");
+  let nums=rawNums.map(Number);
+  if(!name||!id||nums.some(n=>!Number.isInteger(n)||n<0))throw Error("اطلاعات خط "+(i+1)+" معتبر نیست.");
+  if(nums[0]+nums[1]+nums[2]!==mt||nums[3]+nums[4]+nums[5]!==st)throw Error("مجموع پاسخ‌های "+name+" با تعداد سؤال‌ها برابر نیست.");
+  students.push({name,id:toEnDigits(id).trim(),math:{correct:nums[0],wrong:nums[1],blank:nums[2]},science:{correct:nums[3],wrong:nums[4],blank:nums[5]}});
+ }
+ if(!students.length)throw Error("هیچ رکورد دانش‌آموزی برای ثبت وجود ندارد.");
+ return students;
+}
+
+function saveNew(isUpdate=false){
+ try{
+  let name=$("examName").value.trim(), mt=Number($("mathTotal").value), st=Number($("scienceTotal").value);
+  if(!name||!Number.isInteger(mt)||mt<1||!Number.isInteger(st)||st<1)throw Error("نام آزمون و تعداد سؤال‌ها را درست وارد کنید.");
+  let students=parseLines($("records").value,mt,st);
+  let exam={id:isUpdate&&editingId?editingId:("exam_"+Date.now()),name,mathTotal:mt,scienceTotal:st,students};
+  if(isUpdate){
+   let i=adminData.exams.findIndex(e=>e.id===editingId);
+   if(i<0)throw Error("آزمون پیدا نشد.");
+   adminData.exams[i]=exam;
+  }else adminData.exams.unshift(exam);
+  persist();clearForm();alert("آزمون ذخیره شد. برای نمایش به دانش‌آموزان، خروجی JSON را منتشر کنید.");
+ }catch(e){alert(e.message);}
+}
+$("saveExam").onclick=()=>saveNew(false);
+$("updateExam").onclick=()=>saveNew(true);
+$("cancelEdit").onclick=clearForm;
+
+function renderAdmin(){
+ const exams=adminData.exams;
+ let count=exams.reduce((a,e)=>a+(Array.isArray(e.students)?e.students.length:0),0);
+ $("adminStats").innerHTML=`<div class="grid"><div class="stat">تعداد آزمون‌ها<b>${exams.length}</b></div><div class="stat">تعداد رکورد دانش‌آموزان<b>${count}</b></div></div>`;
+ $("examList").innerHTML=exams.length?exams.map(e=>{
+  let c=compute(e);
+  return `<div class="card"><h3>${esc(e.name)}</h3><p>دانش‌آموزان: ${c.students.length} | میانگین ریاضی: ${fmt(c.mathAverage)} | میانگین علوم: ${fmt(c.scienceAverage)}</p><div class="actions"><button class="secondary" data-action="edit" data-id="${esc(e.id)}">ویرایش</button><button class="danger" data-action="delete" data-id="${esc(e.id)}">حذف</button></div></div>`;
+ }).join(""):"<p class='muted'>هنوز آزمونی ثبت نشده است.</p>";
+}
+
+$("examList").addEventListener("click",e=>{
+ const btn=e.target.closest("button[data-action]");
+ if(!btn)return;
+ const id=btn.dataset.id;
+ if(btn.dataset.action==="edit")window.editExam(id);
+ else if(btn.dataset.action==="delete")window.deleteExam(id);
+});
+
+window.editExam=id=>{
+ let e=adminData.exams.find(x=>x.id===id);
+ if(!e)return;
+ editingId=id;
+ $("examName").value=e.name;
+ $("mathTotal").value=e.mathTotal;
+ $("scienceTotal").value=e.scienceTotal;
+ $("records").value=(e.students||[]).map(s=>[s.name,s.id,s.math.correct,s.math.wrong,s.math.blank,s.science.correct,s.science.wrong,s.science.blank].join(",")).join("\n");
+ $("saveExam").classList.add("hidden");
+ $("updateExam").classList.remove("hidden");
+ $("cancelEdit").classList.remove("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
+};
+
+window.deleteExam=id=>{
+ if(confirm("این آزمون حذف شود؟")){
+  adminData.exams=adminData.exams.filter(e=>e.id!==id);
+  if(editingId===id)clearForm();
+  persist();
+ }
+};
+
+$("exportJson").onclick=()=>download("results.json",JSON.stringify({exams:adminData.exams.map(compute)},null,2),"application/json;charset=utf-8");
+function download(name,content,type){
+ let a=document.createElement("a"), u=URL.createObjectURL(new Blob([content],{type}));
+ a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+ setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+
+$("importJson").onclick=()=>$("jsonInput").click();
+$("jsonInput").onchange=async e=>{
+ const f=e.target.files[0]; if(!f)return;
+ try{
+  let x=JSON.parse(await f.text());
+  if(!x||!Array.isArray(x.exams))throw Error("ساختار فایل معتبر نیست.");
+  adminData={exams:normalizeExams(x.exams)};
+  clearForm(); persist(); alert("فایل پشتیبان وارد شد.");
+ }catch(err){alert("خطا در فایل JSON: "+err.message);}
+ e.target.value="";
+};
+
+$("downloadTemplate").onclick=()=>download("karnamehyar_template.csv","\uFEFFنام,شناسه,ریاضی_درست,ریاضی_غلط,ریاضی_نزده,علوم_درست,علوم_غلط,علوم_نزده\nدانش‌آموز نمونه,A001,15,3,2,17,1,2\n","text/csv;charset=utf-8");
+
+async function ensureXLSX(){
+ if(window.XLSX)return;
+ await new Promise((resolve,reject)=>{
+  let s=document.createElement("script");
+  s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+  s.onload=resolve;
+  s.onerror=()=>reject(Error("کتابخانهٔ Excel بارگذاری نشد؛ اینترنت را بررسی کنید."));
+  document.head.appendChild(s);
+ });
+}
+
+$("fileInput").onchange=async e=>{
+ let f=e.target.files[0]; if(!f)return;
+ try{
+  let textData;
+  if(/\.json$/i.test(f.name)){
+   let x=JSON.parse(await f.text());
+   if(!x||!Array.isArray(x.exams))throw Error("JSON باید شامل آرایهٔ exams باشد.");
+   adminData={exams:normalizeExams(x.exams)};
+   clearForm(); persist(); alert("اطلاعات JSON وارد شد.");
+  }else if(/\.csv$/i.test(f.name)){
+   textData=await f.text();
+   $("records").value=textData;
+  }else{
+   await ensureXLSX();
+   let buf=await f.arrayBuffer(), wb=XLSX.read(buf,{type:"array"}), sheet=wb.Sheets[wb.SheetNames[0]];
+   let rows=XLSX.utils.sheet_to_csv(sheet);
+   $("records").value=rows;
+  }
+ }catch(err){alert("ورود فایل ناموفق بود: "+err.message);}
+ e.target.value="";
+};
+
+async function showStudent(){
+ let id=normalizeId($("studentId").value);
+ if(!id){$("studentOutput").innerHTML="<p>شناسه را وارد کنید.</p>";return;}
+ if(publishPromise)await publishPromise;
+ if(!publishedLoaded){
+  const ok=await loadPublished();
+  if(!ok){
+   $("studentOutput").innerHTML="<p>دریافت اطلاعات منتشرشده ممکن نشد؛ اتصال اینترنت یا انتشار فایل results.json را بررسی کنید.</p>";
+   return;
+  }
+ }
+ let found=[];
+ for(let e of publishedData.exams||[]){
+  let c=compute(e);
+  let s=c.students.find(x=>normalizeId(x.id)===id);
+  if(s)found.push({c,s});
+ }
+ if(!found.length){$("studentOutput").innerHTML="<p>برای این شناسه در نتایج منتشرشده کارنامه‌ای پیدا نشد.</p>";return;}
+ $("studentOutput").innerHTML=found.map(({c,s})=>`<div class="card"><h3>${esc(c.name)}</h3><p><b>${esc(s.name)}</b> — شناسه: ${esc(s.id)}</p><div class="scroll"><table><tr><th>درس</th><th>درست</th><th>غلط</th><th>نزده</th><th>با نمره منفی</th><th>بدون نمره منفی</th><th>رتبه</th></tr><tr><td>ریاضی</td><td>${s.math.correct}</td><td>${s.math.wrong}</td><td>${s.math.blank}</td><td>${fmt(s.math.withPenalty)}</td><td>${fmt(s.math.withoutPenalty)}</td><td>${s.math.rank}</td></tr><tr><td>علوم</td><td>${s.science.correct}</td><td>${s.science.wrong}</td><td>${s.science.blank}</td><td>${fmt(s.science.withPenalty)}</td><td>${fmt(s.science.withoutPenalty)}</td><td>${s.science.rank}</td></tr></table></div><p><b>رتبهٔ کل:</b> ${s.rank} از ${c.students.length} (میانگین دو درصد با نمرهٔ منفی: ${fmt(s.overall)})</p></div>`).join("");
+}
+
+$("showResult").onclick=showStudent;
+$("studentId").addEventListener("keydown",e=>{if(e.key==="Enter")showStudent();});
+$("refreshPublished").onclick=async()=>{await loadPublished();if($("studentId").value.trim())await showStudent();};
+
+async function init(){
+ loadLocal();
+ await loadPublished();
+ if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+init();
+</script></body></html>
