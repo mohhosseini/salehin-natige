@@ -1,0 +1,124 @@
+{
+  "exams": [
+    {
+      "id": "exam_1797603360066",
+      "name": "امتحانی",
+      "mathTotal": 20,
+      "scienceTotal": 20,
+      "students": [
+        {
+          "name": "آرمان",
+          "id": "T101",
+          "math": {
+            "correct": 15,
+            "wrong": 3,
+            "blank": 2,
+            "total": 20,
+            "withPenalty": 70,
+            "withoutPenalty": 75
+          },
+          "science": {
+            "correct": 17,
+            "wrong": 1,
+            "blank": 2,
+            "total": 20,
+            "withPenalty": 83.33333333333334,
+            "withoutPenalty": 85
+          },
+          "rank": 2,
+          "overall": 76.66666666666667
+        },
+        {
+          "name": "سارا",
+          "id": "T102",
+          "math": {
+            "correct": 18,
+            "wrong": 1,
+            "blank": 1,
+            "total": 20,
+            "withPenalty": 88.33333333333334,
+            "withoutPenalty": 90
+          },
+          "science": {
+            "correct": 14,
+            "wrong": 4,
+            "blank": 2,
+            "total": 20,
+            "withPenalty": 63.33333333333333,
+            "withoutPenalty": 70
+          },
+          "rank": 3,
+          "overall": 75.83333333333334
+        },
+        {
+          "name": "نیما",
+          "id": "T103",
+          "math": {
+            "correct": 12,
+            "wrong": 5,
+            "blank": 3,
+            "total": 20,
+            "withPenalty": 51.66666666666667,
+            "withoutPenalty": 60
+          },
+          "science": {
+            "correct": 16,
+            "wrong": 2,
+            "blank": 2,
+            "total": 20,
+            "withPenalty": 76.66666666666667,
+            "withoutPenalty": 80
+          },
+          "rank": 4,
+          "overall": 64.16666666666667
+        },
+        {
+          "name": "نازنین",
+          "id": "T104",
+          "math": {
+            "correct": 16,
+            "wrong": 2,
+            "blank": 2,
+            "total": 20,
+            "withPenalty": 76.66666666666667,
+            "withoutPenalty": 80
+          },
+          "science": {
+            "correct": 19,
+            "wrong": 0,
+            "blank": 1,
+            "total": 20,
+            "withPenalty": 95,
+            "withoutPenalty": 95
+          },
+          "rank": 1,
+          "overall": 85.83333333333334
+        },
+        {
+          "name": "پارسا",
+          "id": "T105",
+          "math": {
+            "correct": 10,
+            "wrong": 6,
+            "blank": 4,
+            "total": 20,
+            "withPenalty": 40,
+            "withoutPenalty": 50
+          },
+          "science": {
+            "correct": 13,
+            "wrong": 5,
+            "blank": 2,
+            "total": 20,
+            "withPenalty": 56.666666666666664,
+            "withoutPenalty": 65
+          },
+          "rank": 5,
+          "overall": 48.33333333333333
+        }
+      ],
+      "mathAverage": 65.33333333333334,
+      "scienceAverage": 75.00000000000001
+    }
+  ]
+}
